@@ -1,0 +1,32 @@
+/* Shared design tokens for the Red Groom proposal, visitka, bot and Direct emulators: warm paper background, one brand red. */
+@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700;800&display=swap");
+
+:root{
+  --bg:#FAF6F3;          /* page: warm paper */
+  --surface:#FFFFFF;     /* cards */
+  --surface2:#F3ECE7;    /* raised / inputs */
+  --line:#E8DDD6;        /* hairlines */
+  --text:#1F1716;
+  --text2:#5A4B48;
+  --muted:#8C7C78;
+  --accent:#C8223A;      /* the single accent: Red Groom red */
+  --accent-ink:#FFFFFF;  /* text on accent */
+  --accent-2:#A91C31;    /* accent hover */
+  --accent-text:#B01E34; /* accent used as text on light backgrounds */
+  --powder:#F8DADF;
+  --powder-2:#FCEDEF;
+  --ok:#3F8F5F;
+  --danger:#C0503F;
+  --r:16px;
+  --pad:16px;            /* side gutter on phones */
+  --btn-h:52px;          /* fixed button height */
+  --font-head:"Unbounded",system-ui,sans-serif;
+  --font:"Onest",system-ui,sans-serif;
+}
+
+/* Buttons: fixed height, full width by default, no glow shadows. */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--btn-h);
+  border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);
+  font:700 15px/1 var(--font);letter-spacing:.01em;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border:1.5px solid var(--line)}
+.btn:disabled{background:#E6DAD4;color:#8C7C78;cursor:default}

@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Red Groom · бот записи (демо)</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Демо-концепт Telegram-бота записи для Red Groom: цена по породе, свободное окно, заявка мастеру, напоминание и «пора на стрижку».">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+:root{--chat-bg:#141012;--in:#251D1F;--out:#6B1A28;--out-meta:#F3B7C0;--kb:rgba(255,255,255,.075);--kb-hover:rgba(255,255,255,.12);--head:#1B1517}
+.phone{--bg:#141012;--surface:#211A1C;--surface2:#2C2326;--line:#3A2F32;--text:#F6EEEE;--text2:#D6C7C8;--muted:#A0908F;
+  --accent:#E8495F;--accent-ink:#FFFFFF;--ok:#79B98A;color:var(--text)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.4 var(--font);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;min-height:100dvh;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+
+.ribbon{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:7px var(--pad);
+  background:var(--surface2);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--text2);text-align:center}
+.ribbon b{color:var(--accent-text)}
+.ribbon a{color:var(--accent-text);text-decoration:none;font-weight:600;white-space:nowrap}
+.toolbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px var(--pad)}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--text2);font:600 13px/1 var(--font);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.badge{display:none;margin-left:6px;vertical-align:1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#fff;font:700 10px/16px var(--font)}
+.badge.show{display:inline-block}
+.tb{height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 13px/1 var(--font);cursor:pointer;white-space:nowrap}
+.tb.play{background:var(--accent);border-color:var(--accent);color:#fff}
+.tb.play.stop{background:var(--surface2);color:var(--text);border-color:var(--line)}
+.tb .short{display:none}
+.tb.tap,.kb button.tap{outline:2px solid var(--accent);outline-offset:1px}
+
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:4px 24px 24px}
+.aside{width:310px;flex:none}
+.aside .kicker{font:600 11px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text);margin-bottom:14px}
+.aside h1{font:600 24px/1.2 var(--font-head);margin:0 0 16px}
+.aside ol{margin:0 0 18px;padding:0;list-style:none;counter-reset:s}
+.aside li{counter-increment:s;position:relative;padding:0 0 12px 34px;color:var(--text2);font-size:14px}
+.aside li b{color:var(--text)}
+.aside li::before{content:counter(s);position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--accent-text);font:600 11px/21px var(--font);text-align:center}
+.aside .hint{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+
+.phone{position:relative;width:400px;height:min(820px,calc(100dvh - 150px));min-height:600px;flex:none;border-radius:46px;background:#050506;padding:10px;border:1px solid #2A2D32}
+.screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:var(--chat-bg);display:flex;flex-direction:column}
+.sbar{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;padding:4px 28px 0 32px;font:600 13.5px/1 var(--font);background:var(--head)}
+.head{flex:none;height:56px;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;background:var(--head);border-bottom:1px solid #2a2224}
+.ava{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent);color:#fff;font:600 14px/1 var(--font-head)}
+.ava.m{background:#3A2A2D;color:#FFC2CB}
+.who{flex:1;min-width:0}
+.who .n{font:600 14px/1.2 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .s{font-size:12.5px;color:var(--muted);margin-top:3px}
+.who .s.typing{color:var(--accent)}
+.icon-btn{width:40px;height:40px;border:0;background:transparent;border-radius:20px;display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.icon-btn svg{width:22px;height:22px}
+
+.chats{flex:1;min-height:0;position:relative}
+.log{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:10px 10px 12px;display:flex;flex-direction:column;scrollbar-width:thin;
+  background:var(--chat-bg) radial-gradient(rgba(232,73,95,.05) 1px,transparent 1.2px) 0 0/18px 18px}
+.log[hidden]{display:none}
+.log>.spacer{flex:1}
+.pill{align-self:center;margin:8px 0;padding:5px 11px;border-radius:12px;background:rgba(40,32,34,.95);color:var(--text2);font:600 12px/1.3 var(--font);max-width:92%;text-align:center}
+.pill.hot{background:#4A1B24;color:#FFD0D7}
+.row{display:flex;flex-direction:column;margin-top:4px;max-width:88%;animation:pop .2s ease-out}
+.row.in{align-self:flex-start}
+.row.out{align-self:flex-end;align-items:flex-end}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bub{padding:7px 11px 7px 12px;border-radius:16px;background:var(--in);overflow-wrap:anywhere;font-size:14.6px;line-height:1.42}
+.in .bub{border-bottom-left-radius:5px}
+.out .bub{background:var(--out);border-bottom-right-radius:5px}
+.bub i{color:var(--muted)}
+.meta{float:right;margin:7px -3px -4px 10px;font-size:11px;color:var(--muted);position:relative;top:2px}
+.out .meta{color:var(--out-meta)}
+.typing{align-self:flex-start;margin-top:6px;background:var(--in);border-radius:16px;border-bottom-left-radius:5px;padding:12px 14px;display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8B8085;animation:blink 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.kb{display:flex;flex-direction:column;gap:4px;margin-top:4px;width:100%}
+.kb .r{display:flex;gap:4px}
+.kb button{flex:1 1 0;min-width:0;min-height:38px;padding:7px 6px;border:0;border-radius:11px;background:var(--kb);color:var(--text);font:600 13.3px/1.2 var(--font);cursor:pointer}
+.kb button:hover{background:var(--kb-hover)}
+.kb.done button{opacity:.4;cursor:default}
+.kb.done button.picked{opacity:1;background:rgba(232,73,95,.2);color:#FFD0D7}
+.intro{align-self:center;margin:auto 8px;max-width:300px;background:rgba(36,29,31,.96);border-radius:18px;overflow:hidden}
+.intro img{width:100%;height:140px;object-fit:cover;display:block}
+.intro div{padding:12px 14px 14px}
+.intro h3{margin:0 0 6px;font:600 14px/1.3 var(--font)}
+.intro p{margin:0;font-size:13.6px;color:var(--text2)}
+
+.chips{flex:none;display:none;gap:6px;padding:8px 10px 2px;overflow-x:auto;background:var(--head);scrollbar-width:none;border-top:1px solid #2a2224}
+.chips.show{display:flex}
+.chips button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid #6B1A28;background:#3A161D;color:#FFD0D7;font:600 13px/1 var(--font);cursor:pointer;white-space:nowrap}
+.bar{flex:none;display:flex;align-items:center;gap:6px;padding:8px 8px 10px;background:var(--head)}
+.field{flex:1;min-width:0;height:38px;border-radius:19px;background:var(--surface2);border:1px solid #3a2f32;display:flex;align-items:center;padding:0 14px}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:500 14.5px/1 var(--font)}
+.field input::placeholder{color:#7A6E70}
+.send{width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:transparent;color:#7A6E70}
+.send.on{background:var(--accent);color:#fff}
+.send svg{width:19px;height:19px}
+.startbar{flex:none;padding:10px 12px 12px;background:var(--head);display:none}
+.startbar.show{display:block}
+.startbar.show+.bar{display:none}
+.startbar .btn{height:46px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+
+@media (max-width:999px){.aside{display:none}}
+@media (max-width:520px){
+  .ribbon{font-size:11.5px;padding:6px 12px;gap:4px 10px}
+  .toolbar{padding:8px 10px;gap:6px}
+  .seg button{padding:0 10px;font-size:12.5px}
+  .tb{height:36px;padding:0 8px;font-size:12px;border-radius:10px}
+  .tb .long,.tb .e{display:none}.tb .short{display:inline}
+  .toolbar{flex-wrap:nowrap;gap:5px}
+  .seg button{padding:0 7px;font-size:12px}
+  .badge{margin-left:4px}
+  .stage{padding:0;gap:0;align-items:stretch}
+  .phone{width:100%;height:auto;min-height:0;border-radius:0;padding:0;border:0;background:none}
+  .screen{border-radius:0}
+  .sbar{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="ribbon">
+  <span><b>Демо-версия</b> · демо-концепт, не официальный бот Red Groom</span>
+  <a href="../" target="_top">← к предложению</a>
+</div>
+
+<div class="toolbar">
+  <div class="seg" role="tablist">
+    <button id="vC" class="on">Клиент<span class="badge" id="cBadge"></span></button>
+    <button id="vM">Мастер<span class="badge" id="mBadge"></span></button>
+  </div>
+  <button class="tb" id="ffDay" title="Перемотать на вечер перед визитом"><span class="e">⏩ </span><span class="long">День до визита</span><span class="short">Накануне</span></button>
+  <button class="tb" id="ff6" title="Визит прошёл, перемотать на 6 недель"><span class="e">⏩ </span>+6 <span class="long">недель</span><span class="short">нед</span></button>
+  <button class="tb play" id="play">▶ Сценарий</button>
+</div>
+
+<main class="stage">
+  <section class="aside">
+    <div class="kicker">Бот записи для одного мастера</div>
+    <h1>Мастер стрижёт - бот записывает</h1>
+    <ol>
+      <li><b>Цена по породе</b> и свободное окно</li>
+      <li><b>Заявка мастеру</b> с кнопкой «Подтвердить»</li>
+      <li><b>Напоминание</b> клиенту накануне</li>
+      <li><b>«Пора на стрижку»</b> через 6 недель</li>
+      <li><b>Автоответ</b>, пока мастер на стрижке</li>
+    </ol>
+    <div class="hint">Нажмите «▶ Сценарий» или пройдите сами. Цены, длительность и график примерные.</div>
+  </section>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="sbar"><span id="sbTime">12:00</span><span id="sbDate"></span></div>
+      <div class="head">
+        <div class="ava" id="ava">RG</div>
+        <div class="who"><div class="n" id="hName">Red Groom · запись</div><div class="s" id="hSub">бот</div></div>
+        <button class="icon-btn" id="restart" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="chats">
+        <div class="log" id="logC"></div>
+        <div class="log" id="logM" hidden></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="startbar" id="startbar"><button class="btn" id="startBtn">Начать</button></div>
+      <div class="bar">
+        <form class="field" id="form" autocomplete="off"><input id="inp" placeholder="Сообщение" enterkeyhint="send"></form>
+        <button class="send" id="sendBtn" aria-label="Отправить"><svg viewBox="0 0 20 20"><path d="M3 10l14-6.5L12.5 17l-2.6-5.6z" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../data/data.js"></script>
+<script>
+(function(){
+'use strict';
+const R = window.RG, $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+class Cancel extends Error {}
+const BR = Object.fromEntries(R.breeds.map(b => [b.id, b]));
+const SZ = Object.fromEntries(R.sizes.map(s => [s.id, s]));
+const SV = Object.fromEntries(R.services.map(s => [s.id, s]));
+const CUR = R.currency, SCH = R.schedule;
+const WD = ['пн','вт','ср','чт','пт','сб','вс'], MON = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const ME = {name:'Ольга (демо)', user:'olga_demo'};
+const dur = m => { const h = Math.floor(m / 60), mm = m % 60; return h ? h + ' ч' + (mm ? ' ' + mm + ' мин' : '') : mm + ' мин'; };
+const pad = n => String(n).padStart(2, '0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const isoW = d => d.getDay() || 7;
+const at = (day, t) => { const [h, m] = t.split(':').map(Number); const x = new Date(day); x.setHours(h, m, 0, 0); return x; };
+const addMin = (d, m) => new Date(d.getTime() + m * 60000);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dayLabel = (d, today) => { if (today && iso(d) === iso(today)) return 'сегодня, ' + d.getDate(); if (today && iso(d) === iso(addDays(today, 1))) return 'завтра, ' + d.getDate();
+  return WD[isoW(d) - 1] + ', ' + d.getDate() + ' ' + MON[d.getMonth()].slice(0, 3); };
+const longDate = d => WD[isoW(d) - 1] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + ', ' + hm(d);
+const sizeOf = (breed, size) => size || (BR[breed] && BR[breed].size) || 's';
+const weeksFor = breed => (BR[breed] && BR[breed].weeks) || R.reminder.default_weeks;
+
+/* ================= fake clock + "database" (same rules as bot/redgroom_bot/slots.py) ================= */
+let clock, db;
+function resetWorld(){
+  clock = new Date(); clock.setHours(12, 0, 0, 0);
+  db = {bookings:[], blocked:new Set(), busy:false, seq:0};
+  // a couple of existing confirmed visits so the calendar is not empty (demo)
+  const d1 = nextWorkDay(clock, 1), d2 = nextWorkDay(clock, 2);
+  db.bookings.push({id:++db.seq, client:'other', user:'demo_client', breed:'yorkie', size:'s', service:'complex', pet:'Тоша', notes:'', start:at(d1, '15:00'), minutes:120, status:'confirmed'});
+  db.bookings.push({id:++db.seq, client:'other', user:'demo_client2', breed:'cocker', size:'m', service:'deshed', pet:'Ричи', notes:'', start:at(d2, '10:00'), minutes:120, status:'confirmed'});
+  db.seq = 40;
+  tickClock();
+}
+function nextWorkDay(from, nth){ let d = new Date(from), n = 0; for (let i = 1; i < 20; i++){ d = addDays(from, i); if (SCH.days.includes(isoW(d)) && ++n === nth) return d; } return d; }
+const active = b => b.status === 'pending' || b.status === 'confirmed';
+function freeSlots(day, minutes, excl){
+  if (!SCH.days.includes(isoW(day)) || db.blocked.has(iso(day))) return [];
+  const close = at(day, SCH.close), earliest = addMin(clock, SCH.lead_minutes || 60), out = [];
+  const busy = db.bookings.filter(b => active(b) && b.id !== excl && iso(b.start) === iso(day)).map(b => [b.start, addMin(b.start, b.minutes)]);
+  for (let t = at(day, SCH.open); addMin(t, minutes) <= close; t = addMin(t, SCH.step_minutes)){
+    const e = addMin(t, minutes);
+    if (t >= earliest && busy.every(([s, z]) => e <= s || t >= z)) out.push(hm(t));
+  }
+  return out;
+}
+function freeDays(minutes, excl){
+  const out = [];
+  for (let i = 0; i <= (SCH.horizon_days || 14) && out.length < 6; i++){ const d = addDays(clock, i); if (freeSlots(d, minutes, excl).length) out.push(d); }
+  return out;
+}
+function currentVisit(){ return db.bookings.find(b => b.status === 'confirmed' && b.start <= clock && clock < addMin(b.start, b.minutes)); }
+function tickClock(){ $('#sbTime').textContent = hm(clock); $('#sbDate').textContent = clock.getDate() + ' ' + MON[clock.getMonth()].slice(0, 3); }
+
+/* ================= texts (same as bot/redgroom_bot/texts.py) ================= */
+const T = {
+  hello: () => 'Здравствуйте! Это <b>' + esc(R.business.name) + '</b> - ' + esc(R.business.tagline) + '.<br>Здесь можно узнать цену и записаться на свободное время.',
+  master: () => 'Вы мастер. Заявки приходят сюда с кнопкой «Подтвердить».<br>/week - неделя, /block - закрыть день, /busy - режим «на стрижке».',
+  prices: (breed, size) => { size = sizeOf(breed, size);
+    return (breed ? '<b>' + esc(BR[breed].name) + '</b>' : '<b>' + esc(SZ[size].name) + ' породы</b>') + ', примерно:<br>' +
+      R.services.map(s => s.name + ' - от ' + s.price[size] + ' ' + CUR + ', ~' + dur(s.minutes[size])).join('<br>'); },
+  who: d => d.breed ? BR[d.breed].name : SZ[d.size].one + ' порода',
+  summary: d => '🐾 ' + esc(d.pet || '-') + ', ' + esc(T.who(d)) + '<br>✂️ ' + SV[d.service].name + ' - от ' + SV[d.service].price[d.size] + ' ' + CUR +
+    '<br>🗓 ' + longDate(d.start) + (d.notes ? '<br>📝 ' + esc(d.notes) : ''),
+  busy: until => esc(R.busy.text.replace('{until}', until || R.busy.reply_until))
+};
+
+/* ================= chat engine ================= */
+const mk = (id, el, badge) => ({id, el, badge, unread:0, q:Promise.resolve(), typing:false});
+const C = mk('c', $('#logC'), $('#cBadge')), M = mk('m', $('#logM'), $('#mBadge'));
+let view = 'c', epoch = 0, expect = null;
+const cur = () => view === 'c' ? C : M;
+function scrollDown(ch){ ch.el.scrollTop = ch.el.scrollHeight; }
+function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function setSub(){ const ch = cur(), s = $('#hSub'); s.textContent = ch.typing ? 'печатает…' : (view === 'c' ? 'бот · отвечает сразу' : 'бот · уведомления мастеру'); s.classList.toggle('typing', ch.typing); }
+function badge(ch){ ch.badge.textContent = ch.unread || ''; ch.badge.classList.toggle('show', ch.unread > 0); }
+const sleep = (ms, ep) => new Promise((res, rej) => setTimeout(() => ep === epoch ? res() : rej(new Cancel()), ms));
+
+function renderKb(rows, opts){
+  const kb = el('div', 'kb');
+  rows.forEach(r => { const rr = el('div', 'r'); r.forEach(b => {
+    const bt = el('button', '', esc(b.t)); bt.dataset.label = b.t; if (b.key) bt.dataset.key = b.key;
+    bt.onclick = () => { if (kb.classList.contains('done')) return; if (!(opts && opts.keep)){ kb.classList.add('done'); bt.classList.add('picked'); } b.go(bt, kb); };
+    rr.appendChild(bt); }); kb.appendChild(rr); });
+  return kb;
+}
+/* bot message (queued, with typing) */
+function say(ch, html, rows, opts){
+  const ep = epoch;
+  ch.q = ch.q.then(async () => {
+    if (ep !== epoch) return;
+    ch.typing = true; setSub(); const ty = el('div', 'typing', '<i></i><i></i><i></i>'); ch.el.appendChild(ty); scrollDown(ch);
+    try { await sleep((opts && opts.delay) || 550, ep); } catch (e) { return; } finally { ty.remove(); ch.typing = false; setSub(); }
+    const row = el('div', 'row in'), bub = el('div', 'bub', html + '<span class="meta">' + hm(clock) + '</span>');
+    row.appendChild(bub); if (rows) row.appendChild(renderKb(rows, opts));
+    ch.el.appendChild(row); scrollDown(ch);
+    if (ch !== cur()){ ch.unread++; badge(ch); }
+  });
+  return ch.q;
+}
+function me(ch, text){ const row = el('div', 'row out'); row.appendChild(el('div', 'bub', esc(text) + '<span class="meta">' + hm(clock) + '</span>')); ch.el.appendChild(row); scrollDown(ch); }
+function pill(ch, text, hot){ ch.el.appendChild(el('div', 'pill' + (hot ? ' hot' : ''), esc(text))); scrollDown(ch); }
+function chips(list){ const c = $('#chips'); c.innerHTML = ''; (list || []).forEach(t => { const b = el('button', '', esc(t)); b.dataset.label = t; b.onclick = () => send(t); c.appendChild(b); }); c.classList.toggle('show', !!(list && list.length)); }
+
+/* ================= client side ================= */
+let F = {};   // booking draft (FSM data)
+const menuKb = () => [[{t:'🗓 Записаться', go: () => book()}], [{t:'💰 Цены', go: prices}, {t:'✅ Как подготовить', go: prep}], [{t:'📍 Адрес и телефон', go: contacts}]];
+const bookHereKb = () => [[{t:'🗓 Записаться', go: () => book()}], [{t:'💰 Цены', go: prices}]];
+function start(breed){
+  $('#startbar').classList.remove('show'); C.el.querySelector('.intro') && C.el.querySelector('.intro').remove();
+  me(C, '/start'); F = {}; expect = null; chips();
+  if (breed && BR[breed]) return say(C, T.prices(breed) + '<br><i>Точнее скажет мастер после осмотра.</i>', [[{t:'🗓 Записаться', key:'bk', go: () => bookBreed(breed)}], [{t:'✅ Как подготовить', go: prep}]]);
+  return say(C, T.hello(), menuKb());
+}
+function prices(){ return say(C, R.sizes.map(s => T.prices(null, s.id)).join('<br><br>') + '<br><br><i>' + esc(R.price_note) + '</i>', [[{t:'🗓 Записаться', go: () => book()}], [{t:'✅ Как подготовить', go: prep}]]); }
+function prep(){ return say(C, '<b>Как подготовить питомца</b><br>' + R.prep.map(p => '• ' + esc(p)).join('<br>'), bookHereKb()); }
+function contacts(){ return say(C, '📍 ' + esc(R.business.city + ', ' + R.business.address) + '<br>📞 ' + esc(R.business.phone) + '<br>🕙 ' + SCH.days_text + ', ' + SCH.open + '-' + SCH.close + ' (примерно)', bookHereKb()); }
+function book(){
+  F = {}; expect = null; chips();
+  const items = R.breeds.map(b => ({t:b.name, key:'b:' + b.id, go: () => askService(b.id, b.size)}));
+  const rows = []; for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
+  rows.push(R.sizes.map(s => ({t:'Другая: ' + s.one, go: () => askService(null, s.id)})));
+  return say(C, 'Какая порода?', rows);
+}
+function bookBreed(b){ F = {}; return askService(b, BR[b].size); }
+function askService(breed, size){
+  F.breed = breed; F.size = size;
+  return say(C, esc(T.who(F)) + '. Что делаем? Цены примерные:', R.services.map(s => [{t:s.name + ' · от ' + s.price[size] + ' ' + CUR + ' · ' + dur(s.minutes[size]), key:'sv:' + s.id,
+    go: () => { F.service = s.id; F.minutes = s.minutes[size]; showDays(); }}]));
+}
+function showDays(){
+  const days = freeDays(F.minutes, F.rebookOf);
+  if (!days.length) return say(C, 'Свободных окон пока нет. Позвоните: ' + esc(R.business.phone));
+  const items = days.map(d => ({t:dayLabel(d, clock), key:'d:' + iso(d) + ':' + isoW(d), go: () => pickDay(d)}));
+  const rows = []; for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
+  return say(C, 'Выберите день:', rows);
+}
+function pickDay(d){
+  const slots = freeSlots(d, F.minutes, F.rebookOf);
+  const items = slots.map(t => ({t, key:'t:' + t, go: () => pickTime(d, t)}));
+  const rows = []; for (let i = 0; i < items.length; i += 4) rows.push(items.slice(i, i + 4));
+  rows.push([{t:'← Другой день', go: showDays}]);
+  return say(C, 'Во сколько?', rows);
+}
+function pickTime(d, t){
+  F.start = at(d, t);
+  if (F.pet) return askNotes();
+  expect = 'pet'; chips(['Буся', 'Тоша', 'Ричи']);
+  return say(C, 'Как зовут питомца?');
+}
+function askNotes(){
+  expect = 'notes'; chips(['боится фена', 'колтуны на лапах', 'кусается, если держать за лапы']);
+  return say(C, 'Особенности: боится фена, кусается, колтуны, аллергия?<br>Напишите или нажмите «Пропустить».', [[{t:'Пропустить', go: () => { F.notes = ''; expect = null; chips(); confirm(); }}]]);
+}
+function confirm(){
+  return say(C, 'Проверьте заявку:<br>' + T.summary(F), [[{t:'✅ Отправить заявку', key:'ok', go: submit}], [{t:'Изменить время', go: showDays}, {t:'Отмена', go: () => { F = {}; say(C, 'Хорошо, отменила. Если что - я здесь.', menuKb()); }}]]);
+}
+function submit(){
+  if (!freeSlots(F.start, F.minutes, F.rebookOf).includes(hm(F.start))) { say(C, 'Это время только что заняли.'); return showDays(); }
+  if (F.rebookOf){ const o = db.bookings.find(b => b.id === F.rebookOf); if (o && o.status !== 'done') o.status = 'cancelled'; }
+  const b = {id:++db.seq, client:'me', user:ME.user, breed:F.breed, size:F.size, service:F.service, pet:F.pet, notes:F.notes || '', start:F.start, minutes:F.minutes, status:'pending', reminded:false, fu:false};
+  db.bookings.push(b); const old = F.rebookOf; F = {};
+  say(C, 'Заявка у мастера ✅ Она подтвердит здесь, обычно в течение пары часов.');
+  return masterCard(b, old);
+}
+function rebook(b){
+  F = {breed:b.breed, size:b.size, service:b.service, pet:b.pet, notes:b.notes, minutes:b.minutes, rebookOf: b.status === 'done' ? null : b.id};
+  return showDays();
+}
+function clientText(t){
+  if (expect === 'pet'){ F.pet = t.slice(0, 40); expect = null; return askNotes(); }
+  if (expect === 'notes'){ F.notes = t.slice(0, 300); expect = null; chips(); return confirm(); }
+  if (/^\/start/.test(t)) { C.el.lastChild && C.el.lastChild.remove(); return start(); }
+  const v = currentVisit();
+  if (db.busy || v) say(C, T.busy(v && !db.busy ? hm(addMin(v.start, v.minutes)) : null), bookHereKb());
+  else say(C, 'Передала мастеру, она ответит здесь.<br>А записаться можно сразу:', bookHereKb());
+  return say(M, '💬 @' + ME.user + ': ' + esc(t));
+}
+
+/* ================= master side ================= */
+const masterKb = () => [[{t:'🗓 Неделя', go: week}, {t:'⛔ Закрыть день', go: blockDays}], [{t: db.busy ? '☕ Выключить «на стрижке»' : '✂️ Я на стрижке', go: busyToggle}]];
+function masterCard(b, old){
+  return say(M, '<b>Новая заявка #' + b.id + '</b> от @' + esc(b.user) + '<br>' + T.summary(b) + (old ? '<br><i>Перенос с заявки #' + old + '</i>' : ''),
+    [[{t:'✅ Подтвердить', key:'m:ok', go: () => decide(b, true)}, {t:'🕑 Другое время', key:'m:alt', go: () => decide(b, false)}]]);
+}
+function decide(b, ok){
+  if (b.status !== 'pending') return say(M, 'Заявка уже обработана');
+  if (ok){
+    b.status = 'confirmed';
+    say(M, '✅ #' + b.id + ' подтверждена: ' + longDate(b.start), masterKb());
+    return say(C, 'Мастер подтвердила ✅<br>' + T.summary(b) + '<br>Накануне пришлю напоминание.');
+  }
+  b.status = 'moved';
+  say(M, '🕑 #' + b.id + ': клиенту отправлен выбор другого времени');
+  return say(C, 'В ' + longDate(b.start) + ' мастер не успевает 🙏<br>Выберите другое время:', [[{t:'🗓 Выбрать другое время', go: () => rebook(b)}]]);
+}
+function week(){
+  const out = [];
+  for (let i = 0; i < 7; i++){
+    const d = addDays(clock, i); if (!SCH.days.includes(isoW(d))) continue;
+    if (db.blocked.has(iso(d))){ out.push('<b>' + dayLabel(d, clock) + '</b> - ⛔ закрыт'); continue; }
+    const rows = db.bookings.filter(b => active(b) && iso(b.start) === iso(d)).sort((a, z) => a.start - z.start)
+      .map(b => '&nbsp;&nbsp;' + hm(b.start) + ' ' + esc(b.pet) + ', ' + SV[b.service].name.toLowerCase() + (b.status === 'pending' ? ' (ждёт ✅)' : ''));
+    out.push('<b>' + dayLabel(d, clock) + '</b>' + (rows.length ? '<br>' + rows.join('<br>') : ' - свободно'));
+  }
+  return say(M, '🗓 Неделя<br>' + out.join('<br>'), masterKb());
+}
+function blockDays(){
+  const items = [];
+  for (let i = 0; i < 14; i++){ const d = addDays(clock, i); if (!SCH.days.includes(isoW(d))) continue;
+    items.push({t:(db.blocked.has(iso(d)) ? '⛔ ' : '🟢 ') + dayLabel(d), go: (bt) => { const k = iso(d); db.blocked.has(k) ? db.blocked.delete(k) : db.blocked.add(k);
+      bt.textContent = (db.blocked.has(k) ? '⛔ ' : '🟢 ') + dayLabel(d); }}); }
+  const rows = []; for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
+  return say(M, 'Закрыть или открыть день (⛔ - закрыт, клиенты его не видят):', rows, {keep:true});
+}
+function busyToggle(){
+  db.busy = !db.busy;
+  return say(M, db.busy ? 'Режим «на стрижке» включён. Клиентам отвечаю:<br>«' + T.busy() + '»' : 'Режим «на стрижке» выключен. Во время записей он включается сам.', masterKb());
+}
+function masterText(t){
+  if (/^\/week/.test(t)) return week();
+  if (/^\/block/.test(t)) return blockDays();
+  if (/^\/busy/.test(t)) return busyToggle();
+  return say(M, T.master(), masterKb());
+}
+
+/* ================= time machine ================= */
+function myNext(){ return db.bookings.filter(b => b.client === 'me' && active(b)).sort((a, z) => a.start - z.start)[0]; }
+function ffDay(){
+  const b = myNext();
+  if (!b) return say(C, '<i>Демо: сначала запишитесь - тогда можно перемотать на вечер перед визитом.</i>');
+  clock = at(addDays(b.start, -1), '18:00'); tickClock();
+  pill(C, '⏩ ' + dayLabel(clock) + ', 18:00 - вечер перед визитом', true); pill(M, '⏩ ' + dayLabel(clock) + ', 18:00', true);
+  b.reminded = true;
+  return say(C, 'Напоминаю: завтра в ' + hm(b.start) + ' ' + esc(b.pet) + ' на груминге.<br>📍 ' + esc(R.business.address) + '. Всё в силе?',
+    [[{t:'👍 Буду', key:'r:yes', go: () => { say(C, 'Отлично, ждём! 🐾'); say(M, '👍 #' + b.id + ' ' + esc(b.pet) + ': клиент подтвердил визит ' + longDate(b.start)); }},
+      {t:'Перенести', go: () => { say(M, '🔁 #' + b.id + ' ' + esc(b.pet) + ': клиент переносит визит'); rebook(b); }}]]);
+}
+function ff6(){
+  const b = db.bookings.filter(x => x.client === 'me' && (active(x) || x.status === 'done') && !x.fu).sort((a, z) => z.start - a.start)[0];
+  if (!b) return say(C, '<i>Демо: сначала запишитесь.</i>');
+  b.status = 'done'; b.fu = true;
+  const w = weeksFor(b.breed);
+  clock = addDays(addMin(b.start, b.minutes), w * 7); clock.setHours(11, 0, 0, 0); tickClock();
+  pill(C, '⏩ Прошло ' + w + ' недель после визита · ' + dayLabel(clock), true); pill(M, '⏩ ' + dayLabel(clock), true);
+  return say(C, 'Пора на стрижку: <b>' + esc(b.pet) + '</b> ✂️<br>Прошло ' + w + ' недель с прошлого визита. Выберите удобное время.', [[{t:'🗓 Записаться снова', key:'again', go: () => rebook(b)}]]);
+}
+
+/* ================= shell ================= */
+function setView(v){
+  view = v; $('#vC').classList.toggle('on', v === 'c'); $('#vM').classList.toggle('on', v === 'm');
+  C.el.hidden = v !== 'c'; M.el.hidden = v !== 'm';
+  const ch = cur(); ch.unread = 0; badge(ch); scrollDown(ch);
+  $('#ava').textContent = v === 'c' ? 'RG' : 'RG'; $('#ava').className = 'ava' + (v === 'm' ? ' m' : '');
+  $('#hName').textContent = v === 'c' ? 'Red Groom · запись' : 'Red Groom · кабинет мастера';
+  $('#startbar').classList.toggle('show', v === 'c' && !!C.el.querySelector('.intro'));
+  if (v === 'm') chips(['/week', '/block', '/busy']); else chips(expect === 'pet' ? ['Буся', 'Тоша', 'Ричи'] : expect === 'notes' ? ['боится фена', 'колтуны на лапах'] : null);
+  setSub();
+}
+function reset(){
+  epoch++; C.q = Promise.resolve(); M.q = Promise.resolve(); C.typing = M.typing = false;
+  resetWorld(); F = {}; expect = null;
+  C.el.innerHTML = '<div class="spacer"></div>'; M.el.innerHTML = '<div class="spacer"></div>'; C.unread = M.unread = 0; badge(C); badge(M);
+  C.el.appendChild(el('div', 'intro', '<img src="../img/after.jpg" alt=""><div><h3>Бот записи Red Groom</h3><p>Цена по породе, свободное окно у мастера, напоминание накануне. Мастер подтверждает заявку одной кнопкой.</p></div>'));
+  say(M, T.master(), masterKb(), {delay:10});
+  setView('c');
+}
+function send(text){
+  const t = (text != null ? text : $('#inp').value).trim(); if (!t) return;
+  $('#inp').value = ''; syncSend();
+  if (view === 'c'){ if (C.el.querySelector('.intro')) { start(); } me(C, t); clientText(t); } else { me(M, t); masterText(t); }
+}
+function syncSend(){ $('#sendBtn').classList.toggle('on', !!$('#inp').value.trim()); }
+$('#form').addEventListener('submit', e => { e.preventDefault(); send(); });
+$('#sendBtn').onclick = () => send();
+$('#inp').addEventListener('input', syncSend);
+$('#vC').onclick = () => setView('c'); $('#vM').onclick = () => setView('m');
+$('#startBtn').onclick = () => start(BREED);
+$('#restart').onclick = () => { stopAuto(); reset(); };
+$('#ffDay').onclick = () => { setView('c'); ffDay(); };
+$('#ff6').onclick = () => { setView('c'); ff6(); };
+
+/* ================= autoplay: Kufar -> spitz price -> Saturday -> master confirms -> reminder -> 6 weeks ================= */
+const auto = {on:false, tok:0};
+const playBtn = $('#play');
+function setPlay(){ playBtn.textContent = auto.on ? '■ Стоп' : (innerWidth < 520 ? '▶ Демо' : '▶ Сценарий'); playBtn.classList.toggle('stop', auto.on); }
+function stopAuto(){ if (!auto.on) return; auto.on = false; auto.tok++; setPlay(); }
+playBtn.onclick = () => auto.on ? stopAuto() : runAuto();
+document.querySelector('.screen').addEventListener('pointerdown', e => { if (e.isTrusted && auto.on) stopAuto(); }, true);
+const aw = (tok, ms) => new Promise((res, rej) => setTimeout(() => auto.tok === tok ? res() : rej(new Cancel()), ms));
+async function waitFor(tok, fn, timeout){ const t0 = Date.now(); for (;;){ const r = fn(); if (r) return r; if (Date.now() - t0 > (timeout || 15000)) throw new Cancel(); await aw(tok, 150); } }
+const lastKbBtn = (ch, pred) => { if (ch.typing) return null; const kbs = ch.el.querySelectorAll('.kb:not(.done)'); const kb = kbs[kbs.length - 1]; return kb ? [...kb.querySelectorAll('button')].find(pred) : null; };
+async function tap(tok, btn, pause){ btn.scrollIntoView({block:'nearest'}); await aw(tok, pause || 900); btn.classList.add('tap'); await aw(tok, 350); btn.classList.remove('tap'); btn.click(); }
+async function typeIn(tok, text){ for (let i = 1; i <= text.length; i++){ $('#inp').value = text.slice(0, i); syncSend(); await aw(tok, 60); } await aw(tok, 350); send(); }
+async function runAuto(){
+  auto.on = true; const tok = ++auto.tok; setPlay();
+  try {
+    reset(); await aw(tok, 600);
+    pill(C, 'Клиентка увидела объявление на Kufar и нажала ссылку на визитку → «Записаться»', true);
+    await aw(tok, 1400); start('spitz');
+    await tap(tok, await waitFor(tok, () => lastKbBtn(C, b => b.dataset.key === 'bk')), 1800);
+    await tap(tok, await waitFor(tok, () => lastKbBtn(C, b => b.dataset.key === 'sv:complex')), 1300);
+    await tap(tok, await waitFor(tok, () => lastKbBtn(C, b => /:6$/.test(b.dataset.key || '')) || lastKbBtn(C, b => (b.dataset.key || '').startsWith('d:'))), 1300);
+    await tap(tok, await waitFor(tok, () => lastKbBtn(C, b => (b.dataset.key || '').startsWith('t:'))), 1100);
+    await waitFor(tok, () => !C.typing && expect === 'pet'); await aw(tok, 600); await typeIn(tok, 'Буся');
+    await waitFor(tok, () => !C.typing && expect === 'notes'); await aw(tok, 600); await typeIn(tok, 'боится фена');
+    await tap(tok, await waitFor(tok, () => lastKbBtn(C, b => b.dataset.key === 'ok')), 1600);
+    await aw(tok, 1800); setView('m'); await aw(tok, 800);
+    await tap(tok, await waitFor(tok, () => lastKbBtn(M, b => b.dataset.key === 'm:ok')), 1500);
+    await aw(tok, 1500); setView('c'); await aw(tok, 2200);
+    const ff = $('#ffDay'); ff.classList.add('tap'); await aw(tok, 400); ff.classList.remove('tap'); ffDay();
+    await tap(tok, await waitFor(tok, () => lastKbBtn(C, b => b.dataset.key === 'r:yes')), 2200);
+    await aw(tok, 2000);
+    const f6 = $('#ff6'); f6.classList.add('tap'); await aw(tok, 400); f6.classList.remove('tap'); ff6();
+    await waitFor(tok, () => lastKbBtn(C, b => b.dataset.key === 'again')); await aw(tok, 2500);
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+  if (auto.tok === tok){ auto.on = false; setPlay(); }
+}
+
+/* ================= boot ================= */
+const Q = new URLSearchParams(location.search);
+const BREED = BR[Q.get('breed')] ? Q.get('breed') : null;  // ?breed=spitz - пришли с визитки
+reset();
+if (Q.get('view') === 'master') setView('m');
+if (BREED) setTimeout(() => start(BREED), 300);
+if (Q.has('auto')) setTimeout(runAuto, 400);
+})();
+</script>
+</body>
+</html>

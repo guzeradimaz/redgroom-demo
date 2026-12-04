@@ -1,0 +1,16 @@
+services:
+  redgroom-bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /app/state/redgroom.db
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: 8826
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - redgroom-state:/app/state
+    ports:
+      - "127.0.0.1:8826:8826"   # наружу не светим; nginx: /demo/redgroom/api/ -> 127.0.0.1:8826/api/
+volumes:
+  redgroom-state:
